@@ -8,7 +8,8 @@ test('Windows paths stay under local app data and roaming Daozai', () => {
   assert.equal(p.snapshotPath, path.join('C:\\L', 'DaozaiAgentApprovals', 'approvals.json'));
   assert.equal(p.pluginRecordPath, path.join('C:\\R', 'Daozai', 'local-plugins', 'local-chentaoxing.agent-approvals.json'));
   assert.equal(p.qoderCandidatePath, path.join('C:\\L', 'DaozaiAgentApprovals', 'qoder-candidates.jsonl'));
-  assert.equal(p.qoderEventPath, path.join('C:\\L', 'DaozaiAgentApprovals', 'qoder-events.jsonl'));
+  assert.equal(p.eventPath, path.join('C:\\L', 'DaozaiAgentApprovals', 'events.jsonl'));
+  assert.equal(p.qoderEventPath, p.eventPath);
 });
 
 test('missing Windows environment is rejected', () => {

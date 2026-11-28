@@ -48,22 +48,22 @@ test('outbox submits a decision and records a result without deleting the item',
   assert.equal(transport.lines[0].reply.decision, 'allow');
 });
 
-test('Qoder completion events are merged into the bridge snapshot', async t => {
+test('Harness completion events are merged into the bridge snapshot', async t => {
   const { paths, runtime } = await fixture(t);
-  await writeFile(paths.qoderEventPath, JSON.stringify({
-    id: 'stop-1', kind: 'completion', title: 'Qoder CN 任务完成',
+  await writeFile(paths.eventPath, JSON.stringify({
+    id: 'stop-1', harness: 'codex', sourceLabel: 'Codex', kind: 'completion', title: 'Codex 任务完成',
     body: '测试完成', createdAt: Date.now(), expiresAt: Date.now() + 60000
   }) + '\n', 'utf8');
   await runtime.persistSnapshot();
   const snapshot = JSON.parse(await readFile(paths.snapshotPath, 'utf8'));
   assert.equal(snapshot.events.length, 1);
-  assert.equal(snapshot.events[0].id, 'stop-1');
+  assert.equal(snapshot.events[0].sourceLabel, 'Codex');
 });
 
-test('Qoder events expire from snapshots without blocking approvals', async t => {
+test('completion events expire from snapshots without blocking approvals', async t => {
   const { paths, runtime } = await fixture(t);
-  await writeFile(paths.qoderEventPath, JSON.stringify({
-    id: 'old', kind: 'completion', title: 'Qoder CN 任务完成',
+  await writeFile(paths.eventPath, JSON.stringify({
+    id: 'old', kind: 'completion', title: 'Codex 任务完成',
     body: '测试完成', createdAt: Date.now(), expiresAt: Date.now() - 1
   }) + '\n', 'utf8');
   await runtime.persistSnapshot();

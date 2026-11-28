@@ -69,7 +69,7 @@ export async function handleHookEvent(event, { paths = resolvePaths() } = {}) {
   }
   if (event?.hook_event_name === 'Stop') {
     if (event.stop_hook_active === true) return null;
-    await recordEvent(paths.qoderEventPath, event).catch(() => null);
+    await recordEvent(paths.eventPath, event, { harness: 'qoder' }).catch(() => null);
     return null;
   }
   if (event?.hook_event_name !== 'PermissionRequest') return null;

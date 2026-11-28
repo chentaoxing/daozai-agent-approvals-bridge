@@ -59,6 +59,22 @@ test('candidate files stay bounded and expired records disappear', async () => {
   } finally { await rm(path.dirname(file), { recursive: true, force: true }); }
 });
 
+test('completion events identify their Harness source', async () => {
+  const file = await fileLocation();
+  try {
+    for (const harness of ['qoder', 'codex', 'zcode']) {
+      await recordEvent(file, {
+        session_id: `s-${harness}`, stop_hook_active: false, last_assistant_message: `完成了 ${harness}`
+      }, { harness, now: () => now, ttlMs: 100 });
+    }
+    const events = await readEvents(file, { now: () => now });
+    assert.deepEqual(events.map(event => [event.harness, event.sourceLabel]), [
+      ['qoder', 'Qoder CN'], ['codex', 'Codex'], ['zcode', 'ZCode']
+    ]);
+    assert.equal(events[0].title, 'Qoder CN 任务完成');
+  } finally { await rm(path.dirname(file), { recursive: true, force: true }); }
+});
+
 test('completion events are bounded and expire when bridge reads them', async () => {
   const file = await fileLocation();
   try {

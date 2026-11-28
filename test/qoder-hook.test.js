@@ -53,13 +53,13 @@ test('PreToolUse and Stop hooks write local bridge inputs without deciding', asy
   try {
     const paths = {
       qoderCandidatePath: path.join(dir, 'candidates.jsonl'),
-      qoderEventPath: path.join(dir, 'events.jsonl'),
+      eventPath: path.join(dir, 'events.jsonl'),
       livePath: path.join(dir, 'missing-live.json')
     };
     assert.equal(await handleHookEvent(pre, { paths }), null);
     assert.equal(await handleHookEvent({ ...pre, hook_event_name: 'Stop', stop_hook_active: false, last_assistant_message: '完成了' }, { paths }), null);
     assert.match(await readFileText(paths.qoderCandidatePath), /call-1/);
-    assert.match(await readFileText(paths.qoderEventPath), /任务完成/);
+    assert.match(await readFileText(paths.eventPath), /任务完成/);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 

@@ -2,42 +2,55 @@ import { randomBytes } from 'node:crypto';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 
 export const ZCODE_MATCHER = 'daozai-agent-approvals';
+const ZCODE_EVENTS = ['PermissionRequest', 'Stop'];
 
 function isOwnGroup(group, hookPath) {
   return group?.matcher === ZCODE_MATCHER
     || group?.hooks?.some(hook => typeof hook.command === 'string' && hook.command.includes(hookPath));
 }
 
-export async function installZCode({ config, command, hookPath = 'hook.mjs', configPath }) {
-  const next = structuredClone(config ?? {});
-  next.hooks ??= {};
-  next.hooks.events ??= {};
-  if (!Array.isArray(next.hooks.events.PermissionRequest ?? [])) {
-    throw new Error('ZCode PermissionRequest hooks must be an array');
-  }
-  const groups = next.hooks.events.PermissionRequest ??= [];
-  const own = groups.filter(group => isOwnGroup(group, hookPath));
-  const desired = {
+function desiredGroup(event, command) {
+  return {
     matcher: ZCODE_MATCHER,
     hooks: [{
       type: 'command',
       command,
-      timeout: 21605,
-      onError: 'deny',
-      statusMessage: '岛仔 Agent 审批'
+      timeout: event === 'PermissionRequest' ? 21605 : 10,
+      onError: event === 'PermissionRequest' ? 'deny' : 'continue',
+      statusMessage: event === 'PermissionRequest' ? '岛仔 Agent 审批' : '岛仔 Agent 任务完成'
     }]
   };
-  let changed = false;
+}
+
+function installEvent(events, event, command, hookPath) {
+  if (!Array.isArray(events[event] ?? [])) {
+    throw new Error(`ZCode ${event} hooks must be an array`);
+  }
+  const current = events[event] ??= [];
+  const own = current.filter(group => isOwnGroup(group, hookPath));
+  const desired = desiredGroup(event, command);
   if (own.length === 0) {
-    groups.push(desired);
-    changed = true;
-  } else if (own.length !== 1 || JSON.stringify(own[0]) !== JSON.stringify(desired)) {
-    const index = groups.indexOf(own[0]);
-    groups.splice(index, 1, desired);
-    for (let i = groups.length - 1; i >= 0; i--) {
-      if (groups[i] !== desired && isOwnGroup(groups[i], hookPath)) groups.splice(i, 1);
+    current.push(desired);
+    return true;
+  }
+  if (own.length !== 1 || JSON.stringify(own[0]) !== JSON.stringify(desired)) {
+    const index = current.indexOf(own[0]);
+    current.splice(index, 1, desired);
+    for (let i = current.length - 1; i >= 0; i--) {
+      if (current[i] !== desired && isOwnGroup(current[i], hookPath)) current.splice(i, 1);
     }
-    changed = true;
+    return true;
+  }
+  return false;
+}
+
+export async function installZCode({ config, command, hookPath = 'hook.mjs', configPath }) {
+  const next = structuredClone(config ?? {});
+  next.hooks ??= {};
+  next.hooks.events ??= {};
+  let changed = false;
+  for (const event of ZCODE_EVENTS) {
+    changed = installEvent(next.hooks.events, event, command, hookPath) || changed;
   }
   if (changed && configPath) await writeConfig(configPath, next);
   return { changed, config: next, backup: changed && configPath ? `${configPath}.bak` : null };
@@ -46,11 +59,11 @@ export async function installZCode({ config, command, hookPath = 'hook.mjs', con
 export async function removeZCode({ config, hookPath = 'hook.mjs', configPath }) {
   const next = structuredClone(config ?? {});
   let changed = false;
-  if (Array.isArray(next.hooks?.events?.PermissionRequest)) {
-    const before = next.hooks.events.PermissionRequest.length;
-    next.hooks.events.PermissionRequest = next.hooks.events.PermissionRequest
-      .filter(group => !isOwnGroup(group, hookPath));
-    changed = next.hooks.events.PermissionRequest.length !== before;
+  for (const event of ZCODE_EVENTS) {
+    if (!Array.isArray(next.hooks?.events?.[event])) continue;
+    const before = next.hooks.events[event].length;
+    next.hooks.events[event] = next.hooks.events[event].filter(group => !isOwnGroup(group, hookPath));
+    changed = next.hooks.events[event].length !== before || changed;
   }
   if (changed && configPath) await writeConfig(configPath, next);
   return { changed, config: next };

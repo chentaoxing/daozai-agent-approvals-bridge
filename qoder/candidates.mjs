@@ -112,15 +112,22 @@ export async function findCandidate(file, event, { now = Date.now } = {}) {
   });
 }
 
-export async function recordEvent(file, event, { now = Date.now, ttlMs = 15 * 60 * 1000 } = {}) {
+const EVENT_LABELS = { qoder: 'Qoder CN', codex: 'Codex', zcode: 'ZCode' };
+
+export async function recordEvent(file, event, {
+  harness = 'qoder',
+  now = Date.now,
+  ttlMs = 15 * 60 * 1000
+} = {}) {
+  const sourceLabel = EVENT_LABELS[harness] || 'Agent';
   const createdAt = now();
   const item = {
     id: randomUUID(),
-    harness: 'qoder',
+    harness,
     kind: 'completion',
-    sourceLabel: 'Qoder CN',
+    sourceLabel,
     sessionId: text(event.session_id, 500),
-    title: 'Qoder CN 任务完成',
+    title: `${sourceLabel} 任务完成`,
     body: text(event.last_assistant_message || '本轮任务已完成', 120),
     cwd: text(event.cwd, 1000),
     createdAt,

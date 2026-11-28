@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readLive, requestApproval } from '../dsh-package/channel.mjs';
+import { recordEvent } from '../qoder/candidates.mjs';
+import { resolvePaths } from '../src/paths.js';
 
 function text(value, max = 500) {
   return [...String(value ?? '')].slice(0, max).join('');
@@ -60,14 +62,23 @@ async function readStdin() {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
+export async function handleHookEvent(event, { paths = resolvePaths() } = {}) {
+  if (event?.hook_event_name === 'Stop') {
+    if (event.stop_hook_active === true) return null;
+    await recordEvent(paths.eventPath, event, { harness: 'zcode' }).catch(() => null);
+    return null;
+  }
+  if (event?.hook_event_name !== 'PermissionRequest') return null;
+  const live = await readLive(paths.livePath);
+  if (!live) return null;
+  const reply = await requestApproval(live, buildApprovalRequest(event), { provider: 'zcode', timeoutMs: 6 * 60 * 60 * 1000 });
+  return formatHookOutput(reply);
+}
+
 async function main() {
   let event;
   try { event = await readStdin(); } catch { return; }
-  if (event?.hook_event_name !== 'PermissionRequest') return;
-  const live = await readLive();
-  if (!live) return;
-  const reply = await requestApproval(live, buildApprovalRequest(event), { provider: 'zcode', timeoutMs: 6 * 60 * 60 * 1000 });
-  const output = formatHookOutput(reply);
+  const output = await handleHookEvent(event).catch(() => null);
   if (output) process.stdout.write(`${JSON.stringify(output)}\n`);
 }
 

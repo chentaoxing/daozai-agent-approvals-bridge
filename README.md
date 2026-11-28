@@ -52,9 +52,9 @@ node src/service.mjs status
 
 | Harness | 当前状态 | 说明 |
 |---|---|---|
-| Codex | 协议级闭环 | PermissionRequest hook，真实桥接拒绝链路已验证 |
-| ZCode | 协议级闭环 | 配置更新后必须完整退出并重启 ZCode 桌面端 |
-| Qoder CN | 协议级闭环 | PreToolUse 提供 call id，PermissionRequest 仅在唯一候选匹配时接管 |
+| Codex | 协议级闭环 | PermissionRequest 审批与 Stop 完成通知均已接入 |
+| ZCode | 协议级闭环 | PermissionRequest 审批与 Stop 完成通知均已接入；配置更新后必须完整退出并重启 ZCode 桌面端 |
+| Qoder CN | 协议级闭环 | PreToolUse 提供 call id，PermissionRequest 仅在唯一候选匹配时接管；Stop 完成通知已接入 |
 | DSH | 已安装适配与单元测试 | 需要一次真实待审批会话才能称为真机闭环 |
 | OpenCode | API 轮询已实现 | 默认权限策略可能直接 allow，不保证产生待审批 |
 | WorkBuddy / MiMo / Hermes | 未附着 | 没有可附着既有桌面会话的稳定接口 |

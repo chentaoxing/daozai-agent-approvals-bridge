@@ -16,6 +16,7 @@ export function resolvePaths({ env = process.env, platform = process.platform } 
     pluginDir: path.join(roaming, 'Daozai', 'local-plugins', 'chentaoxing.agent-approvals'),
     pluginRecordPath: path.join(roaming, 'Daozai', 'local-plugins', 'local-chentaoxing.agent-approvals.json'),
     qoderCandidatePath: path.join(dataDir, 'qoder-candidates.jsonl'),
-    qoderEventPath: path.join(dataDir, 'qoder-events.jsonl')
+    eventPath: path.join(dataDir, 'events.jsonl'),
+    get qoderEventPath() { return this.eventPath; }
   };
 }

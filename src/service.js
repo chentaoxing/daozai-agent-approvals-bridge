@@ -206,7 +206,7 @@ export class ApprovalRuntime {
     const outbox = await ApprovalStore.readOutbox(this.paths.pluginRecordPath);
     let events = [];
     let eventsTransient = false;
-    try { events = await readEvents(this.paths.qoderEventPath, { now: this.now }); } catch (error) {
+    try { events = await readEvents(this.paths.eventPath, { now: this.now }); } catch (error) {
       eventsTransient = error?.code !== 'ENOENT';
       if (eventsTransient) this.log('qoder events error', error);
     }
