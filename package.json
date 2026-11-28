@@ -1,0 +1,13 @@
+{
+  "name": "daozai-agent-approvals-bridge",
+  "version": "1.0.0",
+  "description": "Local approval bridge for the Daozai Agent Approvals plugin",
+  "license": "MIT",
+  "type": "module",
+  "private": false,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/main.js"
+  }
+}
